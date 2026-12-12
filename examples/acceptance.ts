@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { assembleBoard } from "../src/signs/boards.js";
 import { publishBoard, verifyBoard } from "../src/signs/edition.js";
+import { offlinePackage } from "../src/signs/offline.js";
 import { program, area, project, window } from "./fixtures.js";
 
 const material = project();
@@ -18,4 +19,12 @@ const outOfDate = program([material.route, material.event], [material.first, mat
 const held = assembleBoard(outOfDate, area, 1, ...window, ["zh", "en"]);
 assert.deepEqual(held.unavailable.map(row => [row.language, row.cause]), [["en", "caption same-editor"]]);
 assert.equal(publishBoard(held), null);
-console.log(JSON.stringify({ chunkEquivalent: true, notices: view.notices.length, held: held.unavailable[0].cause }));
+const pack = offlinePackage(view);
+assert.deepEqual(offlinePackage(granular), pack);
+assert.deepEqual(pack.simultaneous, ["en", "zh"]);
+assert.deepEqual(pack.pending, []);
+const short = offlinePackage(view, pack.bytes - 1);
+assert.equal(short.pending.length, 1);
+assert.equal(short.bytes + short.pending[0].needed, pack.bytes);
+console.log(JSON.stringify({ chunkEquivalent: true, notices: view.notices.length, held: held.unavailable[0].cause,
+  packageBytes: pack.bytes, simultaneous: pack.simultaneous }));

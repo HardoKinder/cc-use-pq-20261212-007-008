@@ -11,6 +11,7 @@ import { inventory } from "./program/intake.js";
 import { assembleBoard, boardDiff } from "./signs/boards.js";
 import { compareLanguages } from "./signs/localized.js";
 import { publishBoard, verifyBoard } from "./signs/edition.js";
+import { OFFLINE_LIMIT, offlinePackage } from "./signs/offline.js";
 import { bundledDigest, selectedOrigins } from "./signs/distribution.js";
 import { editorHistory, issueRegister, routeHistory, shutdownReport } from "./signs/reports.js";
 
@@ -30,6 +31,7 @@ const HELP = [
   "verify CHUNK RECEIPT SOURCE...",
   "origins CHUNK RECEIPT LIMIT SOURCE...",
   "bundle CHUNK AREA VERSION FROM TO LOCALE BYTES SOURCE...",
+  "package CHUNK AREA VERSION FROM TO LOCALES BYTES SOURCE...",
   "diff CHUNK AREA VERSION FROM TO LOCALES BEFORE... -- AFTER...",
   "routes CHUNK AREA SOURCE...",
   "editors CHUNK AREA DISPLAY LOCALE SOURCE...",
@@ -137,12 +139,15 @@ export async function command(args: string[]) {
   if (verb === "handoff") {
     return routeHandoff(await source(fields.slice(3)), id(fields[0]), numeric(fields[1], 1, 65535), numeric(fields[2], 1, 65535));
   }
-  if (verb === "board" || verb === "save" || verb === "bundle") {
+  if (verb === "board" || verb === "save" || verb === "bundle" || verb === "package") {
     const list = languages(get(fields, 4));
     const data = await source(fields.slice(verb === "board" ? 5 : 6));
     const board = assembleBoard(data, ...request(fields), list);
     if (verb === "board") {
       return board;
+    }
+    if (verb === "package") {
+      return offlinePackage(board, numeric(fields[5], 1, OFFLINE_LIMIT));
     }
     if (verb === "bundle") {
       if (list.length !== 1) {
